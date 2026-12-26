@@ -6,7 +6,7 @@ Foliomark is a local document-to-Markdown converter for scientific research, aca
 
 Its main goal is to keep extracted text connected to its source: preserving physical page boundaries, identifying printed page numbers when supported by evidence, and distinguishing observed pagination from inferred or manually supplied references. Foliomark is a document parser, not a substitute for checking quotations against the original.
 
-**Current public release:** 5.7.0 - Windows 11.
+**Version:** 5.8 — Windows 11.
 
 Download the release ZIP from the repository's **Releases** section, or download the source from the **Code** tab.
 
@@ -14,7 +14,7 @@ Download the release ZIP from the repository's **Releases** section, or download
 <!--
 ## Screenshot
 
-![Foliomark 5.7 desktop interface](docs/screenshots/interface.png)
+![Foliomark desktop interface](docs/screenshots/interface.png)
 -->
 
 ## Features
@@ -25,6 +25,7 @@ Download the release ZIP from the repository's **Releases** section, or download
 - Optional YAML metadata, including page-number provenance and conversion settings.
 - Page-local structure recovery, with conservative handling of columns, headings, contents, bibliographic rows, footnotes, and formatting.
 - Multilingual selective OCR with Tesseract and optional Marker fallback.
+- Native DOCX parsing (no Office, WeasyPrint, Marker or extra Python package required), with saved layout boundaries, notes and structural fallback locators.
 - Native EPUB parsing with reading order, embedded page-break landmarks, section anchors, internal notes, and links.
 - Batch processing, configurable parallel jobs, and flat Markdown output using original filenames when available.
 - Safe filename conflict handling and recovery of completed output after a save failure.
@@ -36,14 +37,15 @@ Download the release ZIP from the repository's **Releases** section, or download
 | --- | --- | --- |
 | PDF | PyMuPDF4LLM with optional selective OCR | Physical PDF pages and editorial folios where supported |
 | EPUB | Native parser | Embedded page labels, or structural section/file locators when no page map exists |
-| DOCX, XLSX, PPTX | Marker (with additional format dependencies) | Office conversion does not guarantee printed pagination |
+| DOCX | Native Open XML parser | Last saved layout boundaries when present; structural locators otherwise. Not verified printed pagination |
+| XLSX, PPTX | Marker (with additional format dependencies) | Office conversion does not guarantee printed pagination |
 | Other supported images and documents | Marker | Page correspondence depends on the input format |
 
-Additional selectable engines include PyMuPDF4LLM, PyMuPDF - columns, Marker, and EPUB - native. For Office documents requiring reliable printed pagination, export the authoritative edition to PDF first.
+Additional selectable engines include PyMuPDF4LLM, PyMuPDF - columns, Marker, EPUB - native, and DOCX - native. For Office documents requiring reliable printed pagination, export the authoritative edition to PDF first.
 
 ## Installation
 
-Foliomark 5.7 uses Python and separately installed document/OCR engines. There is no proprietary installer and the release does not bundle OCR models or executables.
+Foliomark 5.8 uses Python and separately installed PDF/OCR engines. Native DOCX and EPUB require only standard Python (plus Tkinter for the GUI). There is no proprietary installer and the release does not bundle OCR models or executables.
 
 **[Read the complete Windows installation guide](docs/INSTALLATION.md)** for the setup commands, separate virtual environments, Tesseract language data, Marker configuration, and troubleshooting.
 
@@ -58,6 +60,8 @@ py -3.14 -m venv .venv
 ```
 
 Recent PyMuPDF 2.x distributions include the former PyMuPDF4LLM conversion API. The requirements file selects the 2.3 baseline; the existing Foliomark code can also reuse a working separate PyMuPDF4LLM environment. If your existing installation works, do not upgrade it unnecessarily.
+
+For DOCX or EPUB only, PDF packages and OCR engines are not required; install standard Python with Tkinter and launch. For PDF conversion, install the core requirements above.
 
 To use the optional OCR-assisted PDF workflow, install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation). Install [Marker](https://github.com/datalab-to/marker) separately only if you need its fallback OCR or additional formats.
 
@@ -108,6 +112,20 @@ This sets physical page 10 to Roman folio viii and physical page 35 to Arabic fo
 
 For EPUBs with no declared static page map, Foliomark uses structural locators rather than creating fictitious printed folios.
 
+### Native DOCX citation locators
+
+If stored in the source, the Open XML lastRenderedPageBreak boundaries are retained in order:
+
+    [DOCX saved page segment: 2 | Boundary: last saved layout; not verified]
+
+These are counted saved layout segments, **not verified physical or editorial page numbers**. Partial or stale markers are possible. Explicit manual page breaks and section numbering starts/formats are preserved separately; cached page-count metadata never generates page labels.
+
+When there is no saved pagination:
+
+    [DOCX section: 1 | Paragraph: 12]
+
+Footnotes and endnotes link to their original Open XML IDs (not necessarily displayed note numbers). Common formatting, section-level header/footer resources, optional embedded raster images, and tables including supported merges are retained. Complex list numbering and layout, equations, review comments, figures and dynamic field values can require review. For reliable page citations, use the authoritative PDF.
+
 ## Recovery after a save error
 
 Foliomark rechecks the output filename at the end of a conversion. If the name is occupied, it selects a numbered alternative without overwriting the existing file.
@@ -119,9 +137,9 @@ If final publication fails for another reason after conversion is complete, the 
 - Existing OCR text may contain spelling, character, or segmentation errors. Page-level traceability does not prove the accuracy of the transcription.
 - Complex tables, columns, running headings, footnotes, and unusual page-number layouts can require manual review.
 - EPUB labels are those declared by the EPUB source and may not correspond to a print edition. DRM-protected files are not decrypted.
-- Office files have no guaranteed stable printed pagination; use PDFs when that correspondence matters.
+- Native DOCX does not render pages or guarantee complete saved boundaries. Legacy DOC files, unsupported embedded content, review comments and certain complex formatting are not converted natively. Export an authoritative PDF when printed-page correspondence matters.
 - Marker and Tesseract require compatible local installations. Some Marker modes need additional inference software and models.
-- Twelve automated regression test suites passed for the 5.7 development version using synthetic inputs and mocked third-party conversion/OCR calls where necessary. Real-world Windows testing and more diverse book layouts remain important.
+- Thirteen automated regression test suites passed for the 5.8 development version using synthetic inputs and mocked third-party conversion/OCR calls where necessary. Real-world Windows testing and more diverse book layouts remain important.
 
 ## License and third-party components
 
@@ -129,4 +147,4 @@ See the repository's LICENSE file for the Foliomark source-code license. Externa
 
 ---
 
-**Foliomark - Preserving sources, empowering research.**
+**Foliomark — Preserving sources, empowering research.**

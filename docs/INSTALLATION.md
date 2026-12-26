@@ -1,4 +1,4 @@
-# Installing Foliomark 5.7 on Windows 11
+# Installing Foliomark 5.8 on Windows 11
 
 [Back to the project overview](../README.md)
 
@@ -12,7 +12,7 @@
 | Marker 2.2.x | Optional | Fallback OCR and conversion of additional document types |
 | TkinterDnD2 | Optional | Drag-and-drop support |
 
-The EPUB parser uses Python's standard library. No cloud account is necessary for this local workflow; internet access is needed to download packages and possibly Marker model weights before offline use. A CPU is sufficient for the basic workflow. Disk, RAM and run time vary with document size, number of simultaneous jobs and models.
+The native DOCX and EPUB parsers use Python's standard library. They require no Word, LibreOffice, python-docx, WeasyPrint, Marker or extra Python package. No cloud account is necessary for this local workflow; internet access is needed to download packages and possibly Marker model weights before offline use. A CPU is sufficient for the basic workflow. Disk, RAM and run time vary with document size, number of simultaneous jobs and models.
 
 **For a fresh installation**, standard Windows x64 CPython 3.14 is recommended for the Foliomark and PDF environments. Use a separate Python 3.12 environment for Marker as a compatibility-oriented starting point. These are documented setup recommendations, not a clean-machine Windows validation matrix; check the executable and PDF smoke tests below. If you already have working environments, keep them.
 
@@ -35,7 +35,7 @@ py -3.14 -m tkinter
 
 The second command opens a Tkinter test window. Close it when done.
 
-Create a dedicated virtual environment:
+For native DOCX/EPUB alone, standard Python with Tkinter is sufficient; you can skip PDF requirements and optional OCR engines. For PDFs, create a dedicated virtual environment:
 
 ```powershell
 py -3.14 -m venv .venv
@@ -104,7 +104,7 @@ In Foliomark, use **Browse…** beside **Tesseract executable** if automatic det
 
 ## 4. Install Marker (optional)
 
-Marker is used for supplementary OCR when enabled and available, and as the conversion engine for Office and other supported non-PDF documents. It is not mandatory for the native EPUB or ordinary PyMuPDF-based PDF workflow.
+Marker is used for supplementary OCR when enabled and available, and as the conversion engine for XLSX, PPTX and other supported non-PDF documents. It is not mandatory for native DOCX, native EPUB or ordinary PyMuPDF-based PDF conversion.
 
 See the [Marker installation and usage documentation](https://github.com/datalab-to/marker#installation) and [Marker 2.2.1 release on PyPI](https://pypi.org/project/marker-pdf/2.2.1/). Newer Marker releases may change their requirements and CLI. Use a compatible release that accepts `--mode fast`, `--paginate_output`, and the requested Markdown output flags.
 
@@ -131,6 +131,8 @@ Verify the installed executable and options:
 ```
 
 In Foliomark, click **Browse…** beside **Marker executable** and select `<your Foliomark folder>\.marker-venv\Scripts\marker_single.exe` (or your existing Marker executable). Use Marker **fast** for the local CPU workflow. Balanced/VLM modes can require additional backend configuration; follow the upstream instructions before enabling them.
+
+DOCX is handled natively in Automatic mode. No WeasyPrint installation is required. If you explicitly select Marker for DOCX and observe a missing libgobject-2.0-0 error, use Automatic or DOCX - native instead. Marker may require [extra native Windows libraries](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation) for its own document renderer; this is not a native DOCX requirement.
 
 Marker's full-format output is not proof of print pagination. If a citation must reference a particular printed Word or Excel page, first export the authoritative document to PDF.
 

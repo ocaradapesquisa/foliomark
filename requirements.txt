@@ -1,4 +1,5 @@
-# Foliomark 5.7: PDF conversion and PDF inspection (Windows x64, Python 3.11+).
+# Native DOCX and EPUB: no pip dependencies. The following is for PDFs.
+# Foliomark 5.8: PDF conversion and PDF inspection (Windows x64, Python 3.11+).
 # PyMuPDF 2.3 contains the PyMuPDF4LLM implementation.
 # Install in .venv for a fresh setup, or .pdf-venv for an existing GUI.
 PyMuPDF==2.3
