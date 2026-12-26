@@ -1,0 +1,9 @@
+# Foliomark 5.7: PDF conversion and PDF inspection (Windows x64, Python 3.11+).
+# PyMuPDF 2.3 contains the PyMuPDF4LLM implementation.
+# Install in .venv for a fresh setup, or .pdf-venv for an existing GUI.
+PyMuPDF==2.3
+
+# Optional: native drag and drop (install in GUI environment only if desired):
+# tkinterdnd2
+#
+# Tesseract is an external executable. Marker belongs in a separate environment.
