@@ -1,0 +1,3 @@
+# OPTIONAL: install in a separate Marker environment (.marker-venv), not .venv.
+# Full extras enable more document formats, including Office.
+marker-pdf[full]==2.2.1
