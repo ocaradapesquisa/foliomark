@@ -8,7 +8,7 @@ Its main goal is to keep extracted text connected to its source: preserving phys
 
 ## Screenshot
 
-![Foliomark desktop interface](docs/screenshots/interface.png)
+![Foliomark desktop interface](docs/screenshots/interface.jpg)
 
 **Version:** 5.8 — Windows 11.
 
