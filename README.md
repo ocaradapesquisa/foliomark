@@ -43,6 +43,14 @@ Download the release ZIP from the repository's **Releases** section, or download
 
 Additional selectable engines include PyMuPDF4LLM, PyMuPDF - columns, Marker, EPUB - native, and DOCX - native. For Office documents requiring reliable printed pagination, export the authoritative edition to PDF first.
 
+## Comparative Benchmark
+
+How does Foliomark compare with Markdown Sidekick and Microsoft MarkItDown?
+
+Our benchmark evaluates text recovery, table reconstruction, page traceability, note markers, and EPUB navigation across three representative documents.
+
+[Read the full comparative benchmark](COMPARISON.md)
+
 ## Installation
 
 Foliomark 5.8 uses Python and separately installed PDF/OCR engines. Native DOCX and EPUB require only standard Python (plus Tkinter for the GUI). There is no proprietary installer and the release does not bundle OCR models or executables.
