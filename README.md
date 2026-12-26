@@ -6,6 +6,10 @@ Foliomark is a local document-to-Markdown converter for scientific research, aca
 
 Its main goal is to keep extracted text connected to its source: preserving physical page boundaries, identifying printed page numbers when supported by evidence, and distinguishing observed pagination from inferred or manually supplied references. Foliomark is a document parser, not a substitute for checking quotations against the original.
 
+## Screenshot
+
+![Foliomark desktop interface](docs/screenshots/interface.png)
+
 **Version:** 5.8 — Windows 11.
 
 Download the release ZIP from the repository's **Releases** section, or download the source from the **Code** tab.
