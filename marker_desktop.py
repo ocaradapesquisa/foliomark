@@ -1,4 +1,4 @@
-"""Foliomark 5.8 — local document conversion and validation."""
+"""Foliomark 5.9 - local document conversion and validation."""
 import os
 import re
 import shutil
@@ -18,16 +18,18 @@ from ui_dialogs import Dialogs, BG, PANEL, FIELD, FG, MUTED, ACCENT
 from output_tools import unique_destination, publish_retry, JobStage, recover_publication
 from performance import PROFILES, DESCRIPTIONS, policy, Timings
 from ocr_languages import installed_languages, resolve_languages, ordered_languages, auto_models, model_label
+from runtime_paths import app_dir, is_frozen, pdf_worker, start_child, bundled_tessdata
 
 FORMATS = {".pdf", ".docx", ".xlsx", ".pptx", ".epub", ".html", ".htm",
            ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif"}
 PAGE_RE = re.compile(r"^\{(\d+)\}-{48}[ \t]*$", re.M)
-HERE = Path(__file__).resolve().parent
+HERE = app_dir()
 
 
 def find_marker():
     name = "marker_single.exe" if os.name == "nt" else "marker_single"
     candidates = [Path(sys.executable).parent / name,
+                  HERE / ".marker-venv" / "Scripts" / name,
                   HERE / ".venv" / "Scripts" / name,
                   Path("C:/Marker/.venv/Scripts") / name]
     found = shutil.which("marker_single")
@@ -53,7 +55,8 @@ def console_python():
 
 
 def llm_python():
-    """Reuse Claude's separate Windows environment; otherwise use interface Python."""
+    """Prefer the bundled worker; in source mode reuse an existing PDF environment."""
+    if is_frozen():return str(pdf_worker())
     candidates=[HERE / ".pdf-venv" / "Scripts" / "python.exe"]
     if os.getenv("LOCALAPPDATA"):
         candidates.append(Path(os.environ["LOCALAPPDATA"]) / "pdf_para_md" / "Scripts" / "python.exe")
@@ -64,7 +67,13 @@ def build_command(exe, src, stage, options):
     engine=options.get("engine","Marker")
     if engine != "Marker":
         key="pymupdf4llm" if engine=="PyMuPDF4LLM" else "columns"
-        cmd=[llm_python() if key=="pymupdf4llm" else console_python(),str(HERE/"alternate_engine.py"),key,str(src),str(stage)]
+        if is_frozen():
+            worker=pdf_worker()
+            if not worker.is_file():
+                raise RuntimeError("Missing FoliomarkWorker.exe. Extract the entire portable ZIP again.")
+            cmd=[str(worker),"--pdf-worker",key,str(src),str(stage)]
+        else:
+            cmd=[llm_python() if key=="pymupdf4llm" else console_python(),str(HERE/"alternate_engine.py"),key,str(src),str(stage)]
         if options["no_images"]: cmd.append("--no-images")
         if options["headers"]: cmd.append("--headers")
         if options["footers"]: cmd.append("--footers")
@@ -85,9 +94,11 @@ def terminate_tree(proc):
         return
     try:
         if os.name == "nt":
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           creationflags=subprocess.CREATE_NO_WINDOW, timeout=10)
+            with start_child(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=subprocess.CREATE_NO_WINDOW) as killer:
+                try:killer.wait(timeout=10)
+                except subprocess.TimeoutExpired:killer.kill()
         else:
             os.killpg(proc.pid, signal.SIGTERM)
     except (OSError, subprocess.TimeoutExpired):
@@ -129,8 +140,9 @@ class Engine:
         kwargs={"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
         with self.lock:
             if self.stop.is_set():return -1,"Cancelled"
-            proc=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                                  text=True,encoding="utf-8",errors="replace",env=env,**kwargs)
+            internal=is_frozen() and Path(cmd[0]).resolve()==pdf_worker().resolve()
+            proc=start_child(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                             text=True,encoding="utf-8",errors="replace",env=env,internal=internal,**kwargs)
             self.processes[ident]=proc
         recent=[]
         try:
@@ -171,7 +183,10 @@ class Engine:
         result=out.with_suffix(".tsv")
         result.unlink(missing_ok=True)
         cmd=[str(exe),str(image),str(out),"-l",language,"--psm",str(psm),"--dpi",str(dpi),"tsv"]
-        code,tail=self.run_process(ident,source,cmd,env_extra={"OMP_THREAD_LIMIT":"1"})
+        ocr_settings={"OMP_THREAD_LIMIT":"1"}
+        data=bundled_tessdata(exe)
+        if data is not None:ocr_settings["TESSDATA_PREFIX"]=str(data)
+        code,tail=self.run_process(ident,source,cmd,env_extra=ocr_settings)
         if self.stop.is_set():raise RuntimeError("Cancelled")
         if code or not result.is_file():
             raise RuntimeError(f"Tesseract failed (code {code}); check executable and installed OCR languages ({language}). {tail[-350:]}")
@@ -235,12 +250,12 @@ class Engine:
                         self.emit("log",f"{source.name}: Switched to fast mode because OCR is required.")
             if actual["engine"]=="Marker" and (exe is None or not exe.is_file()):
                 raise RuntimeError("Marker is required for this document. Locate marker_single.exe in the interface.")
-            if actual["engine"]=="PyMuPDF4LLM" and llm_python()==console_python() and importlib.util.find_spec("pymupdf4llm") is None:
+            if actual["engine"]=="PyMuPDF4LLM" and not is_frozen() and llm_python()==console_python() and importlib.util.find_spec("pymupdf4llm") is None:
                 import pymupdf
                 if not callable(getattr(pymupdf,"to_markdown",None)):
                     raise RuntimeError("Install PyMuPDF 2.x and pymupdf4llm==2.3 in the interface environment.")
             self.emit("log",f"{source.name}: engine {actual['engine']}"+(f" ({actual['mode']})" if actual["engine"]=="Marker" else ""))
-            if actual["engine"]=="PyMuPDF4LLM":self.emit("log",f"PyMuPDF4LLM Python: {llm_python()}")
+            if actual["engine"]=="PyMuPDF4LLM":self.emit("log",f"PyMuPDF4LLM {'bundled worker' if is_frozen() else 'Python'}: {llm_python()}")
             with JobStage(root) as staged:
                 stage = staged.temp
                 native_epub=actual["engine"]=="EPUB - native"
@@ -326,7 +341,7 @@ class Engine:
                         issues.append("Pagination is disabled: physical page correspondence was not verified.")
                     # Keep conversion results and present warnings in the session only.
                     for warning in dict.fromkeys(issues):
-                        self.emit("log",f"WARNING — {source.name}: {warning}")
+                        self.emit("log",f"WARNING - {source.name}: {warning}")
                     note=bool(issues)
                     if self.stop.is_set():
                         status = "Cancelled"
@@ -338,10 +353,10 @@ class Engine:
                             # Retain the entire finished output (including images).
                             try:
                                 recovery=staged.retain(md,source)
-                                self.emit("log",f"RECOVERY — {source.name}: conversion preserved; use Recover save: {recovery}")
+                                self.emit("log",f"RECOVERY - {source.name}: conversion preserved; use Recover save: {recovery}")
                             except Exception as recovery_exc:
-                                self.emit("log",f"RECOVERY — {source.name}: output retained in {stage}; manifest error: {recovery_exc}")
-                            self.emit("log",f"ERROR — {source.name}: publication failed: {exc}")
+                                self.emit("log",f"RECOVERY - {source.name}: output retained in {stage}; manifest error: {recovery_exc}")
+                            self.emit("log",f"ERROR - {source.name}: publication failed: {exc}")
                             self.emit("done",ident,"Save failed (recoverable)",str(md))
                             return
                         result=str(dest)
@@ -372,7 +387,7 @@ class Engine:
 class App:
     def __init__(self, root):
         self.root = root
-        root.title("Foliomark 5.8")
+        root.title("Foliomark 5.9")
         root.geometry("1180x850")
         root.minsize(800, 540)
         root.configure(bg=BG)
@@ -509,7 +524,7 @@ class App:
         shell.pack(fill="both",expand=True)
         titlebar=ttk.Frame(shell)
         titlebar.pack(fill="x")
-        ttk.Label(titlebar,text="Foliomark 5.8",font=("Segoe UI",17,"bold")).pack(side="left")
+        ttk.Label(titlebar,text="Foliomark 5.9",font=("Segoe UI",17,"bold")).pack(side="left")
         ttk.Button(titlebar,text="Close",command=self.close).pack(side="right",padx=(8,0))
         self.screen_button=ttk.Button(titlebar,text="Full screen (F11)",command=self.toggle_fullscreen)
         self.screen_button.pack(side="right")
@@ -777,7 +792,7 @@ class App:
             ident=str(self.serial)
             self.paths.add(key)
             self.items[ident]={"path":p,"rules":{},"result":""}
-            self.tree.insert("","end",iid=ident,values=(p.name,str(p.parent),"Not analyzed" if p.suffix.lower()==".pdf" else "—","—","Queued"))
+            self.tree.insert("","end",iid=ident,values=(p.name,str(p.parent),"Not analyzed" if p.suffix.lower()==".pdf" else "-","-","Queued"))
         self.status.set(f"{len(self.items)} document(s) queued.")
 
     def remove(self):
@@ -820,7 +835,7 @@ class App:
             messagebox.showerror("Invalid rule",str(exc))
             return
         self.items[ident]["rules"]=rules
-        self.tree.set(ident,"editorial","; ".join(f"{p}:{n if n is not None else chr(45)}" for p,n in rules.items()) or "—")
+        self.tree.set(ident,"editorial","; ".join(f"{p}:{n if n is not None else chr(45)}" for p,n in rules.items()) or "-")
 
     def analyze_selected(self):
         ident=self.selected_pdf()
@@ -956,7 +971,7 @@ class App:
             messagebox.showerror("DOCX engine","Native DOCX accepts DOCX files only. Select Automatic for mixed formats.")
             return
         if engine!="Marker" and any(i["path"].suffix.lower()==".pdf" for i in self.items.values()) and importlib.util.find_spec("pymupdf") is None:
-            messagebox.showerror("Missing dependency","Install pymupdf in the same Python environment as this interface. See README.")
+            messagebox.showerror("Missing dependency","Extract the complete portable ZIP again." if is_frozen() else "Install pymupdf in the same Python environment as this interface. See README.")
             return
         if not self.output.get().strip():
             messagebox.showerror("Destination","Choose a destination folder.")
@@ -1002,7 +1017,8 @@ class App:
         self.progress.configure(maximum=self.total,value=0)
         self.set_busy(True)
         self.status.set(f"0 of {self.total} finished")
-        self.log_line("— New local conversion —")
+        self.log_line("- New local conversion -")
+        self.log_line("Runtime: portable Windows bundle" if is_frozen() else "Runtime: Python source")
         self.log_line(f"Performance profile: {opts['performance_profile']} (PDF workflow). EPUB and DOCX use native source locators.")
         if needs_ocr and lang:self.log_line(f"OCR languages ({language_mode}): {lang}. Models loaded together for each OCR read.")
         self.engine=Engine(self.events)
@@ -1042,7 +1058,7 @@ class App:
                 self.status.set(f"{self.completed} of {self.total} finished")
             elif kind=="finished":
                 self.set_busy(False)
-                self.status.set("Finished — "+", ".join(f"{v} {k.lower()}" for k,v in self.outcomes.items()))
+                self.status.set("Finished - "+", ".join(f"{v} {k.lower()}" for k,v in self.outcomes.items()))
         self.root.after(90,self.poll)
 
     def open_path(self,p):

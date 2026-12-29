@@ -6,11 +6,7 @@ Foliomark is a local document-to-Markdown converter for scientific research, aca
 
 Its main goal is to keep extracted text connected to its source: preserving physical page boundaries, identifying printed page numbers when supported by evidence, and distinguishing observed pagination from inferred or manually supplied references. Foliomark is a document parser, not a substitute for checking quotations against the original.
 
-## Screenshot
-
-![Foliomark desktop interface](docs/screenshots/interface.jpg)
-
-**Version:** 5.8 — Windows 11.
+**Version:** 5.9 - Windows 11.
 
 Download the release ZIP from the repository's **Releases** section, or download the source from the **Code** tab.
 
@@ -47,39 +43,23 @@ Download the release ZIP from the repository's **Releases** section, or download
 
 Additional selectable engines include PyMuPDF4LLM, PyMuPDF - columns, Marker, EPUB - native, and DOCX - native. For Office documents requiring reliable printed pagination, export the authoritative edition to PDF first.
 
-## Comparative Benchmark
-
-How does Foliomark compare with Markdown Sidekick and Microsoft MarkItDown?
-
-Our benchmark evaluates text recovery, table reconstruction, page traceability, note markers, and EPUB navigation across three representative documents.
-
-[Read the full comparative benchmark](COMPARISON.md)
-
 ## Installation
 
-Foliomark 5.8 uses Python and separately installed PDF/OCR engines. Native DOCX and EPUB require only standard Python (plus Tkinter for the GUI). There is no proprietary installer and the release does not bundle OCR models or executables.
+### Portable Windows build (recommended)
 
-**[Read the complete Windows installation guide](docs/INSTALLATION.md)** for the setup commands, separate virtual environments, Tesseract language data, Marker configuration, and troubleshooting.
+Download the tested `Foliomark-v5.9-Windows-x64-Portable.zip` from Releases
+once published, extract the entire folder and double-click `Foliomark.exe`.
+Do not move the EXE away from its worker, _internal and Tesseract-OCR folders.
+No system Python is needed; the full portable build includes Tesseract
+and seven language models. Marker is separate and must be installed for
+Marker-only formats such as XLSX, PPTX and images.
 
-### Quick start (Windows PowerShell)
+### Source or maintainer build
 
-For a fresh Windows 11 x64 installation with standard CPython 3.14 and Tkinter, extract the release ZIP, then open PowerShell in the extracted folder.
-
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Recent PyMuPDF 2.x distributions include the former PyMuPDF4LLM conversion API. The requirements file selects the 2.3 baseline; the existing Foliomark code can also reuse a working separate PyMuPDF4LLM environment. If your existing installation works, do not upgrade it unnecessarily.
-
-For DOCX or EPUB only, PDF packages and OCR engines are not required; install standard Python with Tkinter and launch. For PDF conversion, install the core requirements above.
-
-To use the optional OCR-assisted PDF workflow, install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation). Install [Marker](https://github.com/datalab-to/marker) separately only if you need its fallback OCR or additional formats.
-
-Double-click `Start-Foliomark.vbs` to launch the graphical interface. If you downloaded an older release ZIP that lacks the new requirements file, follow the installation guide's direct pip command.
-
-> The precise Windows dependency setup has not yet been validated on a clean Windows 11 machine. See the guide for compatibility checks before converting a large document.
+The version 5.9 source archive includes the PyInstaller configuration and
+an automated Windows GitHub Actions workflow. See
+[Windows build instructions](docs/BUILD-WINDOWS.md).
+[Source-mode installation](docs/INSTALLATION.md) remains available for developers.
 
 ## Getting started
 
@@ -150,13 +130,13 @@ If final publication fails for another reason after conversion is complete, the 
 - Complex tables, columns, running headings, footnotes, and unusual page-number layouts can require manual review.
 - EPUB labels are those declared by the EPUB source and may not correspond to a print edition. DRM-protected files are not decrypted.
 - Native DOCX does not render pages or guarantee complete saved boundaries. Legacy DOC files, unsupported embedded content, review comments and certain complex formatting are not converted natively. Export an authoritative PDF when printed-page correspondence matters.
-- Marker and Tesseract require compatible local installations. Some Marker modes need additional inference software and models.
-- Thirteen automated regression test suites passed for the 5.8 development version using synthetic inputs and mocked third-party conversion/OCR calls where necessary. Real-world Windows testing and more diverse book layouts remain important.
+- Marker remains a separately installed dependency. The full portable build includes Tesseract; source mode and the NoOCR build require a compatible external installation for Tesseract-assisted OCR. Some Marker modes need additional inference software and models.
+- Fourteen source regression scripts passed locally, plus a source smoke test of PDF geometry, DOCX, EPUB and real Tesseract OCR. The pinned Windows Markdown API, frozen application and GUI must still pass the Windows workflow before release.
 
 ## License and third-party components
 
-See the repository's LICENSE file for the Foliomark source-code license. External engines and model weights are separately licensed. Review the [PyMuPDF licensing terms](https://pymupdf.io/licensing), [Marker licensing information](https://github.com/datalab-to/marker#commercial-usage), and [Tesseract project](https://github.com/tesseract-ocr/tesseract) for your intended use. Foliomark does not include the external engines, models, or third-party sample books.
+See the repository's LICENSE file for the Foliomark source-code license. External engines and model weights are separately licensed. Review the [PyMuPDF licensing terms](https://pymupdf.io/licensing), [Marker licensing information](https://github.com/datalab-to/marker#commercial-usage), and [Tesseract project](https://github.com/tesseract-ocr/tesseract) for your intended use. The source archive does not include engine binaries or models. The full Windows build embeds the core PDF libraries and Tesseract with its compact language models; Marker remains separate. Review THIRD-PARTY-NOTICES.md before distributing binaries.
 
 ---
 
-**Foliomark — Preserving sources, empowering research.**
+**Foliomark - Preserving sources, empowering research.**

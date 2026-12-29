@@ -207,7 +207,7 @@ class Book:
         if len(normalized)==1:
             label=normalized[0];msg=f"[Página do EPUB ({' + '.join(origins)}): {label}]"
         elif values:
-            label=None;msg=f"[Página do EPUB: conflitante — {' / '.join(values)}]"
+            label=None;msg=f"[Página do EPUB: conflitante - {' / '.join(values)}]"
             self.warn(f"Conflicting EPUB page labels at {path}#{frag}: {' / '.join(values)}")
         else:
             label=None;msg="[Página do EPUB: número não identificado]"
@@ -333,7 +333,7 @@ def convert_epub(source,stage,options,emit=print,stop=None):
         values=dict(book.meta)
         values.setdefault("title",source.stem)
         if "source" in values:values["epub_source"]=values.pop("source")
-        values.update(source=source.name,converter="Native EPUB",app_name="Foliomark",app_version="5.8",converted=datetime.date.today().isoformat(),
+        values.update(source=source.name,converter="Native EPUB",app_name="Foliomark",app_version="5.9",converted=datetime.date.today().isoformat(),
                       performance_profile=options.get("performance_profile","Academic"),section_count=len(book.order),
                       epub_page_breaks=book.page_records,epub_spine=book.order,pagination="declared EPUB boundaries only; section locators are not physical pages")
         if options.get("yaml",True):body="---\n"+"\n".join(k+": "+json.dumps(v,ensure_ascii=False) for k,v in values.items())+"\n---\n\n"+body

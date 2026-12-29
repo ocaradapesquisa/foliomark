@@ -17,6 +17,7 @@ import unicodedata
 
 import pymupdf
 from pdf_tools import MARKERS
+from runtime_paths import app_dir
 from quality_tools import md_tokens, seq, protected_ranges, overlaps
 from ocr_assist import (Region, plan_regions, heading_replacement, word_replacement,
                         upper_ratio, anomalies, valid_scan, assist_document,
@@ -24,7 +25,7 @@ from ocr_assist import (Region, plan_regions, heading_replacement, word_replacem
 
 def find_tesseract():
     name="tesseract.exe" if os.name=="nt" else "tesseract"
-    here=Path(__file__).resolve().parent
+    here=app_dir()
     paths=[here/"Tesseract-OCR"/name,here/"tesseract"/name]
     if os.name=="nt":
         for key in ("ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"):
@@ -248,7 +249,7 @@ def hybrid_assist(source,text,options,run_light,run_marker,emit,stop=None):
             if light_failed:rejected.append(region);continue
             report["attempted_regions"]+=1
             report["tesseract_attempted_regions"]+=1
-            emit(f"Page {region.page+1}: Tesseract {region.kind} — {region.reason}.")
+            emit(f"Page {region.page+1}: Tesseract {region.kind} - {region.reason}.")
             try:
                 recognized,low,mean=region_evidence(doc[region.page],region,run_light,root)
             except Exception as exc:
@@ -322,7 +323,7 @@ def hybrid_assist(source,text,options,run_light,run_marker,emit,stop=None):
                     if not reason:
                         skipped.append(i)
                         continue
-                    emit(f"Page {i+1}: selective scan audit — {reason}.")
+                    emit(f"Page {i+1}: selective scan audit - {reason}.")
                 jobs.append((i,False))
             initial=len(jobs); completed=set()
             for job_index,(i,probe) in enumerate(jobs):
@@ -368,7 +369,7 @@ def hybrid_assist(source,text,options,run_light,run_marker,emit,stop=None):
                     for c in changes:
                         report["changes"].append({"page":i+1,"kind":c["kind"],"method":"Tesseract independent audit","before":c["before"],"after":c["after"]})
                         emit(f"Page {i+1}: OCR audit accepted {c['before']!r} -> {c['after']!r}.")
-                    emit(f"Page {i+1}: {'OCR probe' if probe else 'OCR audit'} — {anchored}/{total} eligible lines anchored, {len(changes)} repairs, {len(reviews)} lexical differences, {unanchored} unanchored high-confidence lines.")
+                    emit(f"Page {i+1}: {'OCR probe' if probe else 'OCR audit'} - {anchored}/{total} eligible lines anchored, {len(changes)} repairs, {len(reviews)} lexical differences, {unanchored} unanchored high-confidence lines.")
                     if unanchored:issues.append(f"Page {i+1}: {unanchored} high-confidence OCR line(s) did not align; possible omitted text or OCR error. Review source.")
                 if job_index==initial-1 and balanced and consensus and len(strong_pages)>=2 and strong_count>=3 and skipped:
                     # At most four additional 220-DPI probes, only near

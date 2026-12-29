@@ -1,4 +1,6 @@
-# Installing Foliomark 5.8 on Windows 11
+# Installing Foliomark 5.9 from source on Windows 11
+
+For the standalone distribution, see [Windows build instructions](BUILD-WINDOWS.md). This guide applies to source mode only.
 
 [Back to the project overview](../README.md)
 

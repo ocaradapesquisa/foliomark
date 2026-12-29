@@ -277,7 +277,7 @@ def yaml_frontmatter(source,engine,info,options,rules):
             "source":source.name,"converter":engine,
             "converted":datetime.date.today().isoformat(),
             "numbering":options.get("numbering","Ambas"),
-            "app_name":"Foliomark","app_version":"5.8","performance_profile":options.get("performance_profile","Custom"),"validation_requested":bool(options.get("quality",True) and info),"conservative_repairs_requested":bool(options.get("quality",True) and options.get("autofix",True) and info)}
+            "app_name":"Foliomark","app_version":"5.9","performance_profile":options.get("performance_profile","Custom"),"validation_requested":bool(options.get("quality",True) and info),"conservative_repairs_requested":bool(options.get("quality",True) and options.get("autofix",True) and info)}
     if info:
         values["lexical_ocr_requested"]=bool(options.get("lexical_ocr",True) and options.get("ocr_assist",False))
         values["selective_ocr_requested"]=bool(options.get("ocr_assist",False) and engine=="PyMuPDF4LLM")

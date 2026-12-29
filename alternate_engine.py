@@ -42,7 +42,7 @@ def convert_chunks(doc,fn,args,output):
                             doc[i].get_pixmap(matrix=pymupdf.Matrix(1.5,1.5),alpha=False).save(image_path)
                             text+="\n\n![]("+image_path+")"
                         structural[i]=text
-                        print(f"Page {i+1}: structural recovery — {plan.reason}; {plan.removed} overlapping line(s) removed.",flush=True)
+                        print(f"Page {i+1}: structural recovery - {plan.reason}; {plan.removed} overlapping line(s) removed.",flush=True)
                         if plan.toc_artifacts:
                             print(f"Page {i+1}: discarded {len(plan.toc_artifacts)} isolated dot-leader debris glyph(s).",flush=True)
                         if plan.ambiguous:

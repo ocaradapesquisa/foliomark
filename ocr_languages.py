@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from runtime_paths import start_child, ocr_env
 
 CODE=re.compile(r"(?:script/)?[A-Za-z][A-Za-z0-9_-]*")
 EXCLUDED={"osd","equ"}
@@ -28,9 +29,13 @@ def installed_languages(executable):
     if not exe.is_file():raise ValueError("Locate tesseract.exe first.")
     try:
         kw={"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}
-        result=subprocess.run([str(exe),"--list-langs"],capture_output=True,
-                              text=True,encoding="utf-8",errors="replace",
-                              timeout=10,**kw)
+        with start_child([str(exe),"--list-langs"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         text=True,encoding="utf-8",errors="replace",env=ocr_env(exe),**kw) as proc:
+            try:
+                stdout,stderr=proc.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill();proc.communicate();raise
+            result=subprocess.CompletedProcess(proc.args,proc.returncode,stdout,stderr)
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise ValueError(f"Could not list Tesseract languages: {exc}") from exc
     if result.returncode:

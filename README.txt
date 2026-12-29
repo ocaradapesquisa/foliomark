@@ -1,4 +1,6 @@
-FOLIOMARK 5.8 — WINDOWS 11
+Foliomark 5.9 - source-mode guide. For the portable build see docs/BUILD-WINDOWS.md.
+
+FOLIOMARK 5.9 - WINDOWS 11
 Preserving sources, empowering research.
 ================================
 
@@ -23,7 +25,7 @@ conversion is running. No persistent log or history is created.
 
 If Windows Script Host is disabled by your organization, use the existing
 environment's pythonw.exe to open launch.pyw (e.g. via Win+R):
-    "C:\Marker\.venv\Scripts\pythonw.exe" "C:\path\to\Foliomark-v5.8\launch.pyw"
+    "C:\Marker\.venv\Scripts\pythonw.exe" "C:\path\to\Foliomark-v5.9\launch.pyw"
 Replace the paths with yours. If Windows asks which app to use, choose the
 existing environment's pythonw.exe, not a new Python installation.
 The launcher selects .venv beside the app, then C:\Marker\.venv,
@@ -82,7 +84,7 @@ conversion. Only a clearly affected physical page can be routed to the
 page-local geometry renderer. Other pages use the existing PyMuPDF4LLM
 conversion as before.
 
-NEW IN 5.8: NATIVE DOCX — NO OFFICE INSTALLATION REQUIRED
+NEW IN 5.9: NATIVE DOCX - NO OFFICE INSTALLATION REQUIRED
 - Automatic mode routes .docx to the built-in Open XML parser. Select
   DOCX - native to limit a batch to DOCX files. Marker and WeasyPrint
   are not called. Other engines remain unchanged.
@@ -113,7 +115,7 @@ NEW IN 5.8: NATIVE DOCX — NO OFFICE INSTALLATION REQUIRED
   structural locators, styles, notes, merged tables, metadata, image
   publishing, cancellation, and malformed or unsafe packages.
 
-NEW IN 5.7: FOLIOMARK — CITATION-FIRST RELIABILITY
+NEW IN 5.7: FOLIOMARK - CITATION-FIRST RELIABILITY
 - New application identity, version and slogan. Existing engines and
   environments remain unchanged. Academic remains the default profile.
 - Safe publication: the destination filename and image asset folder are
@@ -172,7 +174,7 @@ NEW IN 5.6: ACADEMIC PROFILE AND NATIVE EPUB
   common inline CSS are supported; external/class-based CSS and fixed
   layout visual reconstruction are not fully supported. Encrypted XHTML
   cannot be parsed; DRM is not bypassed. Image-only EPUBs may require a
-  different workflow. Since 5.8 DOCX has its own native parser; Excel
+  different workflow. Since 5.9 DOCX has its own native parser; Excel
   still uses Marker.
 - All Markdown files are published into the chosen output folder using
   the original source base name (with collision-safe suffixes if needed).

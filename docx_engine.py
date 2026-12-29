@@ -722,7 +722,7 @@ def convert_docx(source,stage,options,emit=print,stop=None):
     doc.check()
     meta=dict(doc.meta)
     meta.setdefault("title",source.stem)
-    meta.update(source=source.name,converter="Native DOCX (Open XML)",app_name="Foliomark",app_version="5.8",
+    meta.update(source=source.name,converter="Native DOCX (Open XML)",app_name="Foliomark",app_version="5.9",
                 converted=datetime.date.today().isoformat(),performance_profile="Native DOCX",
                 docx_saved_boundary_count=doc.saved,docx_detected_boundary_count=doc.source_saved,docx_saved_segment_count=doc.saved+1 if doc.saved else None,
                 docx_explicit_break_count=doc.manual,docx_section_count=doc.section,docx_sections=doc.section_records,

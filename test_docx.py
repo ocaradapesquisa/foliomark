@@ -119,7 +119,7 @@ def run():
         done=next(e for e in events.queue if e[0]=="done")
         assert done[2]=="Completed (review)",list(events.queue)
         result=(out/"Economía.md").read_text()
-        assert 'converter: "Native DOCX (Open XML)"' in result and 'app_version: "5.8"' in result
+        assert 'converter: "Native DOCX (Open XML)"' in result and 'app_version: "5.9"' in result
         from urllib.parse import unquote
         assert "Economía_assets/images/image-0001.png" in unquote(result)
         assert (out/"Economía_assets/images/image-0001.png").is_file()

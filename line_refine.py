@@ -229,7 +229,7 @@ def refine(doc,bodies,candidates,run_light,run_marker,root,emit,stop=None,
             raw=parse_tsv(run_light(image,root/"line",7,dpi))
             words=[w for _,ws in raw for w in ws]
             ds=differences(c.source,reading(words),min_conf=58)
-            if ds:emit(f"Page {c.page+1}: contextual Tesseract crop — "+", ".join(f"{d.old!r} / {d.replacement!r} ({d.confidence:.0f})" for d in ds[:3]))
+            if ds:emit(f"Page {c.page+1}: contextual Tesseract crop - "+", ".join(f"{d.old!r} / {d.replacement!r} ({d.confidence:.0f})" for d in ds[:3]))
             return ds
         except Exception as exc:
             emit(f"Page {c.page+1}: contextual OCR failed: {exc}")
