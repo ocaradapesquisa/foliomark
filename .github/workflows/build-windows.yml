@@ -1,0 +1,43 @@
+name: Build Foliomark Windows portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev-v5.9
+    tags:
+      - 'v5.9'
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: 'x64'
+
+      - name: Install Tesseract
+        shell: powershell
+        run: |
+          choco install tesseract --version=5.5.3.20260724 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Tesseract installation failed.' }
+
+      - name: Build and validate
+        shell: powershell
+        run: |
+          .\Build-Windows.ps1 -Python python.exe -TesseractDir "$env:ProgramFiles\Tesseract-OCR"
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Foliomark-v5.9-Windows-x64-Portable
+          path: build-output/release/*
+          if-no-files-found: error
