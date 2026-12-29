@@ -55,7 +55,33 @@ def visible_gutter(page):
     w,h=pix.width,pix.height;s=pix.samples
     if not w or not h:return False,None
     dark=sum(c<160 for c in s)
-    if dark/(w*h)<.0014:return False,None
+    if dark/(w*h)<.0014:
+        # A few lines or a single printed folio may occupy less than 0.14%
+        # of an otherwise white page. Low-resolution antialiasing can also
+        # move thin strokes above the fixed threshold. Check again at higher
+        # resolution before declaring the physical page blank.
+        detail=page.get_pixmap(matrix=pymupdf.Matrix(1.5,1.5),
+                               colorspace=pymupdf.csGRAY,alpha=False)
+        dw,dh=detail.width,detail.height
+        samples=detail.samples
+        if not dw or not dh or not samples:return False,None
+        # Estimate the background from a bounded sample. Allow faded ink
+        # on a pale scan while rejecting uniform white/gray paper.
+        sample=sorted(samples[::max(1,len(samples)//12000)])
+        background=sample[min(len(sample)-1,int(len(sample)*.85))]
+        threshold=min(210,background-28)
+        if threshold<0:return False,None
+        mask=samples.translate(bytes(int(x<=threshold) for x in range(256)))
+        if mask.count(1)<24:return False,None
+        # Require nearby rows of contrast, not just isolated dark specks.
+        # Sparse ink is not enough evidence to establish a column gutter.
+        previous=False
+        for y in range(dh):
+            row=mask[y*dw:(y+1)*dw]
+            strong=row.count(1)>=4
+            if strong and previous:return True,None
+            previous=strong
+        return False,None
     left,right=int(w*.08),int(w*.92); top,bot=int(h*.025),int(h*.975)
     counts=[0]*w
     for y in range(top,bot):
