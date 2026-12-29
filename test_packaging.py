@@ -26,7 +26,7 @@ def run():
             page = doc.new_page()
             page.insert_text((70, 200), "Example source reference.")
             doc.save(pdf)
-        opts = dict(engine="PyMuPDF4LLM", no_images=True, headers=True, footers=True)
+        opts = dict(engine="PyMuPDF4LLM", no_images=True, headers=True, footers=True, pdf_layout_mode="adaptive")
         with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(base / "Foliomark.exe")):
             assert app_dir() == base.resolve()
             assert pdf_worker() == worker.resolve()
@@ -35,6 +35,7 @@ def run():
             assert cmd[3:5] == [str(pdf), str(stage)]
             assert "Foliomark.exe" not in cmd[0]
             assert all(flag in cmd for flag in ("--headers", "--footers", "--no-images"))
+            assert cmd[cmd.index("--layout-mode")+1]=="adaptive"
             assert find_tesseract() == str(tess.resolve())
             assert ocr_env(tess)["TESSDATA_PREFIX"] == str(tess.parent.resolve() / "tessdata")
             worker.unlink()

@@ -1,5 +1,6 @@
 """Foliomark 5.9 - local document conversion and validation."""
 import os
+import json
 import re
 import shutil
 import signal
@@ -19,6 +20,7 @@ from output_tools import unique_destination, publish_retry, JobStage, recover_pu
 from performance import PROFILES, DESCRIPTIONS, policy, Timings
 from ocr_languages import installed_languages, resolve_languages, ordered_languages, auto_models, model_label
 from runtime_paths import app_dir, is_frozen, pdf_worker, start_child, bundled_tessdata
+from layout_policy import MODES as PDF_LAYOUT_MODES, MODE_HELP as PDF_LAYOUT_HELP, normalize_mode
 
 FORMATS = {".pdf", ".docx", ".xlsx", ".pptx", ".epub", ".html", ".htm",
            ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif"}
@@ -74,6 +76,8 @@ def build_command(exe, src, stage, options):
             cmd=[str(worker),"--pdf-worker",key,str(src),str(stage)]
         else:
             cmd=[llm_python() if key=="pymupdf4llm" else console_python(),str(HERE/"alternate_engine.py"),key,str(src),str(stage)]
+        if key=="pymupdf4llm":
+            cmd.extend(["--layout-mode",normalize_mode(options.get("pdf_layout_mode","full"))])
         if options["no_images"]: cmd.append("--no-images")
         if options["headers"]: cmd.append("--headers")
         if options["footers"]: cmd.append("--footers")
@@ -255,7 +259,9 @@ class Engine:
                 if not callable(getattr(pymupdf,"to_markdown",None)):
                     raise RuntimeError("Install PyMuPDF 2.x and pymupdf4llm==2.3 in the interface environment.")
             self.emit("log",f"{source.name}: engine {actual['engine']}"+(f" ({actual['mode']})" if actual["engine"]=="Marker" else ""))
-            if actual["engine"]=="PyMuPDF4LLM":self.emit("log",f"PyMuPDF4LLM {'bundled worker' if is_frozen() else 'Python'}: {llm_python()}")
+            if actual["engine"]=="PyMuPDF4LLM":
+                self.emit("log",f"PyMuPDF4LLM {'bundled worker' if is_frozen() else 'Python'}: {llm_python()}")
+                self.emit("log",f"{source.name}: PDF layout requested: {actual.get('pdf_layout_mode','full')}.")
             with JobStage(root) as staged:
                 stage = staged.temp
                 native_epub=actual["engine"]=="EPUB - native"
@@ -279,6 +285,11 @@ class Engine:
                 else:
                     cmd = build_command(exe, source, stage, actual)
                     code,tail=timed("Main conversion",self.run_process,ident,source,cmd,issues)
+                    if actual["engine"]=="PyMuPDF4LLM":
+                        for line in tail.splitlines():
+                            if line.startswith("PDF layout report: "):
+                                try:actual["pdf_layout_report"]=json.loads(line[len("PDF layout report: "):])
+                                except (ValueError,TypeError):pass
                     if code and source.suffix.lower()==".docx" and "cannot load library" in tail.lower() and "weasyprint" in tail.lower():
                         raise RuntimeError("Marker's WeasyPrint native libraries are missing/unreachable. Select Automatic or DOCX - native to convert without Office/WeasyPrint.")
                 if self.stop.is_set():
@@ -418,6 +429,7 @@ class App:
         self.output = tk.StringVar(value=str(Path.home() / "Documents" / "Markdown"))
         self.mode = tk.StringVar(value="fast")
         self.motor = tk.StringVar(value="Automatic")
+        self.pdf_layout = tk.StringVar(value="Adaptive")
         self.engine_summary = tk.StringVar(value="Engine: Automatic")
         self.labels = tk.BooleanVar(value=False)
         self.numbering=tk.StringVar(value="Both")
@@ -650,8 +662,15 @@ class App:
         self.controls.append(self.profile_box)
         self.profile_help=ttk.Label(opts,text=DESCRIPTIONS["Academic"],foreground=MUTED,wraplength=550)
         self.profile_help.grid(row=2,column=2,columnspan=4,sticky="w",pady=(8,0))
+        ttk.Label(opts,text="PDF layout").grid(row=3,column=0,sticky="w",pady=(8,0))
+        self.pdf_layout_box=ttk.Combobox(opts,textvariable=self.pdf_layout,values=tuple(PDF_LAYOUT_MODES),state="readonly",width=18)
+        self.pdf_layout_box.grid(row=3,column=1,sticky="w",padx=8,pady=(8,0))
+        self.pdf_layout_box.bind("<<ComboboxSelected>>",lambda e:self.update_motor())
+        self.controls.append(self.pdf_layout_box)
+        self.pdf_layout_help=ttk.Label(opts,text=PDF_LAYOUT_HELP["Adaptive"],foreground=MUTED,wraplength=550)
+        self.pdf_layout_help.grid(row=3,column=2,columnspan=4,sticky="w",pady=(8,0))
         checks=ttk.Frame(opts)
-        checks.grid(row=3,column=0,columnspan=6,sticky="ew",pady=(4,0))
+        checks.grid(row=4,column=0,columnspan=6,sticky="ew",pady=(4,0))
         for j in range(3):checks.columnconfigure(j,weight=1)
         for idx,(label,var) in enumerate([("Keep headers",self.headers),("Keep footers",self.footers),
                                          ("Do not extract images",self.no_images),("Keep italics",self.italic),
@@ -675,7 +694,7 @@ class App:
             if idx==18:self.consensus_box=b
             if idx in (16,17,18):b.configure(command=self.custom_profile)
         self.motor_help=ttk.Label(opts,foreground=MUTED,font=("Segoe UI",9),wraplength=760)
-        self.motor_help.grid(row=4,column=0,columnspan=6,sticky="w",pady=(8,0))
+        self.motor_help.grid(row=5,column=0,columnspan=6,sticky="w",pady=(8,0))
         self.update_motor()
         logframe = self.log_tab
         self.log = tk.Text(logframe,height=5,wrap="word",font=("Consolas",9),bg=FIELD,fg=FG,insertbackground=FG,selectbackground="#23456f",selectforeground="white",relief="flat",state="disabled",highlightthickness=0,padx=8,pady=6)
@@ -901,12 +920,15 @@ class App:
 
     def update_motor(self):
         engine=self.motor.get()
-        self.engine_summary.set("Engine: "+engine+(" | "+self.profile.get() if engine in ("Automatic","PyMuPDF4LLM") else ""))
+        uses_pdf=engine in ("Automatic","PyMuPDF4LLM")
+        self.engine_summary.set("Engine: "+engine+(" | "+self.profile.get()+" | "+self.pdf_layout.get() if uses_pdf else ""))
+        self.pdf_layout_help.configure(text=PDF_LAYOUT_HELP[self.pdf_layout.get()])
         marker=engine in ("Marker","Automatic")
         if not self.busy:
             self.mode_box.configure(state="readonly" if marker else "disabled")
             self.numbering_box.configure(state="disabled" if engine in ("EPUB - native","DOCX - native") else "readonly")
-            self.profile_box.configure(state="readonly" if engine in ("Automatic","PyMuPDF4LLM") else "disabled")
+            self.profile_box.configure(state="readonly" if uses_pdf else "disabled")
+            self.pdf_layout_box.configure(state="readonly" if uses_pdf else "disabled")
             self.images_box.configure(state="disabled" if engine=="PyMuPDF - columns" else "normal")
             self.bold_box.configure(state="normal")
             self.italic_box.configure(state="normal")
@@ -1000,7 +1022,8 @@ class App:
                     messagebox.showerror("OCR languages",str(exc))
                     return
         opts={"engine":engine,"mode":self.mode.get(),"pages":True,"headers":self.headers.get(),"footers":self.footers.get(),"no_images":self.no_images.get(),"labels":self.labels.get(),"numbering":{"Both":"Ambas","Editorial":"Editorial","Physical":"Física"}[self.numbering.get()],"bold":self.bold.get(),"italic":self.italic.get(),"yaml":self.yaml.get(),"quality":self.quality.get(),"autofix":self.autofix.get(),"restore":self.restore.get(),"underline":self.underline.get(),"scripts":self.scripts.get(),"headings":self.headings.get(),"lists":self.lists.get(),"notes":self.notes.get(),"ocr_assist":self.ocr_assist.get()}
-        opts.update(tesseract_exe=tess_value,ocr_language=lang,ocr_language_mode=language_mode,
+        opts.update(pdf_layout_mode=normalize_mode(self.pdf_layout.get()),
+                    tesseract_exe=tess_value,ocr_language=lang,ocr_language_mode=language_mode,
                     ocr_audit=self.ocr_audit.get(),marker_fallback=self.marker_fallback.get(),
                     ocr_consensus=self.ocr_consensus.get())
         opts=policy(self.profile.get(),opts)

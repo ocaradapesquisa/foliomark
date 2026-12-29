@@ -281,6 +281,10 @@ def yaml_frontmatter(source,engine,info,options,rules):
     if info:
         values["lexical_ocr_requested"]=bool(options.get("lexical_ocr",True) and options.get("ocr_assist",False))
         values["selective_ocr_requested"]=bool(options.get("ocr_assist",False) and engine=="PyMuPDF4LLM")
+        if engine=="PyMuPDF4LLM":
+            values["pdf_layout_requested"]=options.get("pdf_layout_mode","full")
+            if options.get("pdf_layout_report") is not None:
+                values["pdf_layout_report"]=options["pdf_layout_report"]
         if options.get("ocr_report") is not None:values["selective_ocr"]=options["ocr_report"]
         values["pdf_pages"]=info.count
         if info.structural:values["structural_diagnosis"]=info.structural

@@ -38,27 +38,41 @@ def run_tests(require_ocr=False, require_markdown=True):
                        underline=True, scripts=True, yaml=True, quality=True, autofix=True,
                        restore=True, headings=True, lists=True, notes=True, ocr_assist=False,
                        performance_profile="Academic")
-        def convert(path, label, mode="Automatic", rules=None):
+        def convert(path, label, mode="Automatic", rules=None, layout="full"):
             target = root / (label + ".md")
             events = queue.Queue()
-            opts = dict(options, engine=mode)
+            opts = dict(options, engine=mode, pdf_layout_mode=layout)
             Engine(events).convert((label, path, rules or {}, target), None, root, opts)
             messages = list(events.queue)
             if not target.is_file() or not any(item[0] == "done" and item[2].startswith("Completed") for item in messages):
                 raise RuntimeError(repr(messages))
             return target.read_text(encoding="utf-8")
-        def check_pdf(mode):
-            text = convert(src, mode.replace(" ", "-"), mode, {1: 11})
+        def check_pdf(mode, layout="full"):
+            text = convert(src, mode.replace(" ", "-")+"-"+layout, mode, {1: 11}, layout)
             for page, number, word in [(1, 11, "ALPHA"), (2, 12, "BRAVO")]:
                 expected = f"[Página do PDF: {page} | Página editorial (manual): {number}"
                 if expected not in text or word not in text:
                     raise AssertionError(text)
             if text.index("ALPHA") >= text.index("BRAVO") or src.read_bytes() != original:
                 raise AssertionError("Source order or bytes changed")
+            if mode=="PyMuPDF4LLM":
+                report_line=next((l for l in text.splitlines() if l.startswith("pdf_layout_report: ")),None)
+                if not report_line:
+                    raise AssertionError("Missing worker layout report")
+                layout_report=json.loads(report_line.split(": ",1)[1])
+                assert layout_report["requested"]==layout and layout_report["effective"]==layout,layout_report
+                assert sum(layout_report[key] for key in ("geometry_pages","neural_pages","structural_pages","no_text_pages"))==2,layout_report
+                if layout=="geometry":
+                    assert layout_report["geometry_pages"]==2,layout_report
+                if layout=="full":
+                    assert layout_report["neural_pages"]==2,layout_report
+                return layout_report
             return "Two physical pages; manually anchored editorial pages 11, 12; source unchanged."
-        check("PDF geometry worker", lambda: check_pdf("PyMuPDF - columns"))
+        check("PDF columns worker", lambda: check_pdf("PyMuPDF - columns"))
         if require_markdown:
-            check("PyMuPDF4LLM worker", lambda: check_pdf("PyMuPDF4LLM"))
+            check("PyMuPDF4LLM full", lambda: check_pdf("PyMuPDF4LLM","full"))
+            check("PyMuPDF4LLM geometry", lambda: check_pdf("PyMuPDF4LLM","geometry"))
+            check("PyMuPDF4LLM adaptive", lambda: check_pdf("PyMuPDF4LLM","adaptive"))
         def native_docx():
             path = root / "word.docx"
             with ZipFile(path, "w") as z:
